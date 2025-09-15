@@ -2,19 +2,19 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
 export const metadata: Metadata = {
-  title: "Olakz Rides",
-  description: "Efficiency and Effectiveness in Logistics",
+  title: "Olakz – Food Delivery, Marketplace Shopping, Ride-Hailing & More",
+  description:
+    "Olakz offers endless possibilities: food delivery, marketplace shopping, vendor sales, ride-hailing, and fleet management – all in one place.",
+  keywords:
+    "Olakz, food delivery, marketplace shopping, ride-hailing, vendor sales, fleet management, super app",
+  openGraph: {
+    title: "Olakz – Endless Possibilities",
+    description:
+      "Get everything you need in one place: food delivery, marketplace shopping, vendor sales, ride-hailing, and fleet management.",
+    type: "website",
+    url: "https://www.olakz.com",
+  },
 };
 
 export default function RootLayout({
@@ -60,3 +60,27 @@ export default function RootLayout({
     </html>
   );
 }
+
+<script
+  type="application/ld+json"
+  dangerouslySetInnerHTML={{
+    __html: JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "MobileApplication",
+      name: "Olakz App",
+      operatingSystem: "iOS, Android",
+      applicationCategory: "LifestyleApplication",
+      description:
+        "Food delivery, marketplace shopping, vendor sales, ride-hailing, and fleet management in one app.",
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD",
+      },
+      downloadUrl: [
+        "https://play.google.com/store/apps/details?id=com.yourapp",
+        "https://apps.apple.com/app/idYOURAPPID",
+      ],
+    }),
+  }}
+/>;
