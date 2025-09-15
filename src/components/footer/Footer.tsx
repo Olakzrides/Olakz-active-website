@@ -1,0 +1,144 @@
+import * as React from "react";
+import { ResponsiveWrapper } from "../atoms/ResponsiveWrapper";
+import { Logo } from "@/assets/svg/logo";
+import Link from "next/link";
+import playstore from "@/assets/images/Playstore.png";
+import appstore from "@/assets/images/AppStore.png";
+import instagram from "@/assets/images/instagram.png";
+import twitter from "@/assets/images/twitter.png";
+import facebook from "@/assets/images/facebook.png";
+import Image from "next/image";
+export interface IFooterProps {}
+
+export function Footer(props: IFooterProps) {
+  const items = [
+    {
+      header: "Company",
+      items: [
+        { name: "About", route: "/" },
+        { name: "Features", route: "/" },
+        { name: "Testimonials", route: "/" },
+      ],
+    },
+    {
+      header: "Features",
+      items: [
+        { name: "Users", route: "/" },
+        { name: "Riders", route: "/" },
+        { name: "Vendors", route: "/" },
+        { name: "Fleet Owners", route: "/" },
+      ],
+    },
+    {
+      header: "Resources",
+      items: [
+        { name: "FAQ", route: "/" },
+        { name: "Support", route: "/" },
+        { name: "Terms & Condition", route: "/" },
+        { name: "Privacy Policy", route: "/" },
+      ],
+    },
+  ];
+  return (
+    <div className=" bg-[#21221F] p-10 md:p-20 mt-5 md:mt-10 font-Nunito">
+      {/* <ResponsiveWrapper>
+        <footer className="">
+          <div className="flex text-white gap-4">
+            <div className="flex-2">
+              <Logo />
+              <p className="mt-4">
+                We offer convenient rides at your fingertips. With a commitment to safety, comfort,
+                and efficiency, we strive to make every journey with us a smooth and enjoyable one.
+              </p>
+              <div className="flex gap-2 mt-4">
+                <Image src={instagram} alt="playstore" className="w-[30px]" />
+                <Image src={facebook} alt="playstore" className="w-[30px]" />
+                <Image src={twitter} alt="playstore" className="w-[30px]" />
+              </div>
+            </div>
+
+            {items.map((item, i) => {
+              return (
+                <div className="flex-1" key={i}>
+                  <h3 className="font-semibold">{item.header}</h3>
+                  <div className="grid  gap-4 mt-6">
+                    {item.items.map((items, n) => {
+                      return (
+                        <Link
+                          key={n}
+                          className=" block hover:text-neutral-400 transition-all duration-300"
+                          href={items.route}
+                        >
+                          {items.name}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+            <div className="flex-1">
+              <h3 className="font-semibold">Install App</h3>
+              <div className="mt-6 grid gap-4">
+                <Image src={playstore} alt="playstore" className="w-[150px]" />
+                <Image src={appstore} alt="appstore" className="w-[150px]" />
+              </div>
+            </div>
+          </div>
+          <hr className="border my-6 border-gray-500" />
+          <p className=" text-gray-500 text-sm mt-8 text-center">
+            © Copyright 2025, All Rights Reserved
+          </p>
+        </footer>
+      </ResponsiveWrapper> */}
+
+      <footer>
+        <div className="flex flex-col gap-8 text-white md:flex-row md:gap-4">
+          <div className="flex-2">
+            <Logo />
+            <p className="text-base lg:text-xl mt-4 md:mt-8 max-w-md md:max-w-lg lg:max-w-none">
+              We offer convenient rides at your fingertips. With a commitment to
+              safety, comfort, and efficiency, we strive to make every journey
+              with us a smooth and enjoyable one.
+            </p>
+            <div className="flex gap-2 mt-4">
+              <Image src={instagram} alt="instagram" className="w-[30px]" />
+              <Image src={facebook} alt="facebook" className="w-[30px]" />
+              <Image src={twitter} alt="twitter" className="w-[30px]" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-white">
+            {items.map((item, i) => (
+              <div className="flex-1" key={i}>
+                <h3 className="text-[16px] font-semibold">{item.header}</h3>
+                <div className="grid gap-2 mt-4">
+                  {item.items.map((items, n) => (
+                    <Link
+                      key={n}
+                      className="block hover:text-neutral-400 transition-all duration-300"
+                      href={items.route}
+                    >
+                      {items.name}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ))}
+
+            <div className="flex-1 mt-8 md:mt-0">
+              <h3 className="font-semibold">Install App</h3>
+              <div className="mt-6 grid gap-4">
+                <Image src={playstore} alt="playstore" className="w-[150px]" />
+                <Image src={appstore} alt="appstore" className="w-[150px]" />
+              </div>
+            </div>
+          </div>
+        </div>
+        <hr className="border my-6 border-gray-500" />
+        <p className="text-gray-500 text-sm mt-8 text-center">
+          © Copyright 2025, All Rights Reserved
+        </p>
+      </footer>
+    </div>
+  );
+}
