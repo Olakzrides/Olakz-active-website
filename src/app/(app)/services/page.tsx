@@ -1,3 +1,4 @@
+"use client";
 import { ResponsiveWrapper } from "@/components/atoms/ResponsiveWrapper";
 import { MainContainer } from "@/components/template/MainContainer";
 import Image from "next/image";
@@ -11,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { EverydayEssentials } from "@/components/molecules/EverydayEssentials";
 import { EmpoweringMobility } from "@/components/molecules/EmpoweringMobility";
 import { FleetOperations } from "@/components/molecules/FleetOperations";
+import { animateScroll as scroll, scrollSpy } from "react-scroll";
 
 export default function Home() {
   const valueItems = [
@@ -32,6 +34,7 @@ export default function Home() {
     },
   ];
 
+  const handleScroll = () => scroll.scrollToBottom();
   return (
     <MainContainer>
       <div className="py-10 md:py-0 md:pb-10 relative">
@@ -41,11 +44,13 @@ export default function Home() {
               All Your Needs In <span className="text-mainBlue">Olakz</span>
             </h1>
             <p className="text-base md:text-xl mt-2 md:mt-4 max-w-xs sm:max-w-md md:max-w-[50vw] mx-auto">
-              Olakz app, endless possibilities: food delivery, marketplace
-              shopping, vendor sales, ride-hailing, and fleet management. Get
-              everything you need, in one place.
+              Olakz app, endless possibilities: food delivery, marketplace shopping, vendor sales,
+              ride-hailing, and fleet management. Get everything you need, in one place.
             </p>
-            <p className="text-base md:text-xl mt-2 md:mt-4 max-w-xs sm:max-w-md md:max-w-[50vw] mx-auto text-mainBlue font-bold">
+            <p
+              onClick={handleScroll}
+              className="text-base cursor-pointer md:text-xl mt-2 md:mt-4 max-w-xs sm:max-w-md md:max-w-[50vw] mx-auto text-mainBlue font-bold"
+            >
               Download now!
             </p>
           </div>
@@ -74,9 +79,9 @@ export default function Home() {
               A journey that expands alongside your growth and resources
             </h1>
             <p className="text-base md:text-lg">
-              Olakz app, endless possibilities: food delivery, marketplace
-              shopping, vendor sales, ride-hailing, and fleet management. Get
-              everything you need, in one place. Download now!
+              Olakz app, endless possibilities: food delivery, marketplace shopping, vendor sales,
+              ride-hailing, and fleet management. Get everything you need, in one place. Download
+              now!
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -87,14 +92,8 @@ export default function Home() {
                   i === 0 ? "bg-[#0879FF] text-white" : "bg-white text-black"
                 }`}
               >
-                <h2 className="text-lg md:text-xl font-semibold mb-2">
-                  {item.title}
-                </h2>
-                <p
-                  className={`text-xs md:text-lg mt-4 ${
-                    i === 0 ? "text-white" : "text-black"
-                  }`}
-                >
+                <h2 className="text-lg md:text-xl font-semibold mb-2">{item.title}</h2>
+                <p className={`text-xs md:text-lg mt-4 ${i === 0 ? "text-white" : "text-black"}`}>
                   {item.text}
                 </p>
               </div>

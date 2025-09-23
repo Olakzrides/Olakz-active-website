@@ -7,6 +7,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { containerVariants2, itemVariants, itemVariants2 } from "@/lib/framerConfig";
+import { animateScroll as scroll, scrollSpy } from "react-scroll";
 
 export default function Nav() {
   const navItems: { name: string; route: string }[] = [
@@ -20,6 +21,7 @@ export default function Nav() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = React.useState(false);
 
+  const handleScroll = () => scroll.scrollToBottom();
   return (
     <div className="py-4 shadow-lg shadow-gray-100">
       <ResponsiveWrapper>
@@ -62,7 +64,9 @@ export default function Nav() {
               );
             })}
           </div>
-          <Button className="my-auto hidden md:block">Download app</Button>
+          <Button onClick={handleScroll} className="my-auto hidden md:block">
+            Download app
+          </Button>
           {/* Mobile nav */}
           <AnimatePresence>
             {menuOpen && (
@@ -87,7 +91,9 @@ export default function Nav() {
                     </motion.span>
                   );
                 })}
-                <Button className="w-full mt-2">Download app</Button>
+                <Button onClick={handleScroll} className="w-full mt-2">
+                  Download app
+                </Button>
               </motion.div>
             )}
           </AnimatePresence>

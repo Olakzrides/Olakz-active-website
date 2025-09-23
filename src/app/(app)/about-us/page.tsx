@@ -43,22 +43,22 @@ export default function AboutUs() {
             </p>
             <div className="flex gap-3 mt-6">
               <Link
-                href="https://apps.apple.com/app/idXXXXXXXXX"
+                href="https://apps.apple.com/us/app/olakz-rides/id6475198461?platform=iphone"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Download on the App Store"
-                className="focus:outline-none focus:ring-2 focus:ring-[#FFD60A] rounded transition-transform hover:scale-105"
+                className="focus:outline-none focus:ring-2 focus:ring-mainBlue rounded transition-transform hover:scale-105"
               >
                 <Image src={appstore} alt="App Store" className="w-[140px] md:w-[161px]" />
               </Link>
               <Link
-                href="https://play.google.com/store/apps/details?id=XXXXXXXXX"
+                href="https://play.google.com/store/apps/details?id=com.olakzrides.app"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Get it on Google Play"
-                className="focus:outline-none focus:ring-2 focus:ring-[#FFD60A] rounded transition-transform hover:scale-105"
+                className="focus:outline-none focus:ring-2 focus:ring-mainBlue rounded transition-transform hover:scale-105"
               >
-                <Image src={playstore} alt="Play Store" className="w-[140px] md:w-[161px]" />
+                <Image src={playstore} alt="Play Store" className="w-[150px] md:w-[181px]" />
               </Link>
             </div>
           </div>

@@ -10,7 +10,7 @@ export interface IMainContainerProps {
   className?: string;
 }
 
-export function MainContainer({ children }: IMainContainerProps) {
+export function MainContainer({ children, className }: IMainContainerProps) {
   const pathname = usePathname();
   return (
     <motion.div

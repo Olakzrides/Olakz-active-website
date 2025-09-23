@@ -46,7 +46,7 @@ export default function Home() {
             </p>
             <div className="flex flex-row items-center justify-center lg:justify-start gap-4 mt-8 lg:mt-10">
               <Link
-                href="https://apps.apple.com/app/idXXXXXXXXX"
+                href="https://apps.apple.com/us/app/olakz-rides/id6475198461?platform=iphone"
                 target="_blank"
                 rel="noopener noreferrer"
                 role="button"
@@ -61,7 +61,7 @@ export default function Home() {
                 />
               </Link>
               <Link
-                href="https://play.google.com/store/apps/details?id=XXXXXXXXX"
+                href="https://play.google.com/store/apps/details?id=com.olakzrides.app"
                 target="_blank"
                 rel="noopener noreferrer"
                 role="button"
