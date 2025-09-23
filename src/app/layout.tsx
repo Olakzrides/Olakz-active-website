@@ -14,6 +14,18 @@ export const metadata: Metadata = {
       "Get everything you need in one place: food delivery, marketplace shopping, vendor sales, ride-hailing, and fleet management.",
     type: "website",
     url: "https://www.olakz.com",
+    images: [
+      {
+        url: "/images/hero.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Olakz – Food Delivery, Marketplace Shopping, Ride-Hailing & More",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: ["/images/hero.jpg"],
   },
 };
 
