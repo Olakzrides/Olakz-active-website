@@ -17,8 +17,8 @@ export const metadata: Metadata = {
     images: [
       {
         url: "/hero.jpg",
-        width: 1200,
-        height: 630,
+        width: 375,
+        height: 360,
         alt: "Olakz – Food Delivery, Marketplace Shopping, Ride-Hailing & More",
       },
     ],
