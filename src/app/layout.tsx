@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     url: "https://www.olakz.com",
     images: [
       {
-        url: "/images/hero.jpg",
+        url: "/hero.jpg",
         width: 1200,
         height: 630,
         alt: "Olakz – Food Delivery, Marketplace Shopping, Ride-Hailing & More",
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    images: ["/images/hero.jpg"],
+    images: ["/hero.jpg"],
   },
 };
 
