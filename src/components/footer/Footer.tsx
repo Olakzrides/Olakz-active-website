@@ -9,6 +9,7 @@ import twitter from "@/assets/images/twitter.png";
 import facebook from "@/assets/images/facebook.png";
 import Image from "next/image";
 import { Element, scroller } from "react-scroll";
+import bg from "@/assets/images/downloadAppBg.png";
 import { animateScroll as scroll, scrollSpy } from "react-scroll";
 export interface IFooterProps {}
 
@@ -23,15 +24,15 @@ export function Footer(props: IFooterProps) {
         { name: "Testimonials", route: "/" },
       ],
     },
-    {
-      header: "Features",
-      items: [
-        { name: "Users", route: "/" },
-        { name: "Riders", route: "/" },
-        { name: "Vendors", route: "/" },
-        { name: "Fleet Owners", route: "/" },
-      ],
-    },
+    // {
+    //   header: "Features",
+    //   items: [
+    //     { name: "Users", route: "/" },
+    //     { name: "Riders", route: "/" },
+    //     { name: "Vendors", route: "/" },
+    //     { name: "Fleet Owners", route: "/" },
+    //   ],
+    // },
     {
       header: "Resources",
       items: [
@@ -43,7 +44,7 @@ export function Footer(props: IFooterProps) {
     },
   ];
   return (
-    <div className=" bg-[#21221F] p-10 md:p-20 mt-5 md:mt-10 font-Nunito">
+    <div className=" bg-[#21221F] relative overflow-hidden p-10 md:p-20 mt-5 md:mt-10 font-Nunito">
       <Element name="footer" />
       {/* <ResponsiveWrapper>
         <footer className="">
@@ -96,8 +97,14 @@ export function Footer(props: IFooterProps) {
         </footer>
       </ResponsiveWrapper> */}
 
-      <footer>
-        <div className="flex flex-col gap-8 text-white md:flex-row md:gap-4">
+      <Image
+        src={bg}
+        className=" object-cover opacity-30 w-full h-full"
+        alt="background-image"
+        fill
+      />
+      <footer className="">
+        <div className="flex flex-col gap-8 text-white md:flex-row md:gap-4 relative z-10">
           <div className="flex-2">
             <Logo />
             <p className="text-base lg:text-xl mt-4 md:mt-8 max-w-md md:max-w-lg lg:max-w-none">
@@ -110,7 +117,7 @@ export function Footer(props: IFooterProps) {
               <Image src={twitter} alt="twitter" className="w-[30px]" />
             </div>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-white">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-8 text-white flex-[1.5]">
             {items.map((item, i) => (
               <div className="flex-1" key={i}>
                 <h3 className="text-[16px] font-semibold">{item.header}</h3>
