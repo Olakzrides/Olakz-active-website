@@ -25,7 +25,14 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    images: ["/hero.jpg"],
+    images: [
+      {
+        url: "/hero.jpg",
+        width: 375,
+        height: 360,
+        alt: "Olakz – Food Delivery, Marketplace Shopping, Ride-Hailing & More",
+      },
+    ],
   },
 };
 
