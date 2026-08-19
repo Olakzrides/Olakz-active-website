@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.olakz.com"),
   title: "Olakz – Food Delivery, Marketplace Shopping, Ride-Hailing & More",
   description:
     "Olakz offers endless possibilities: food delivery, marketplace shopping, vendor sales, ride-hailing, and fleet management – all in one place.",
