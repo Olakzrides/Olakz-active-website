@@ -702,23 +702,23 @@ export default function PrivacyPolicy() {
                   <p>
                     <strong>Website:</strong>{" "}
                     <a
-                      href="https://www.olakzrides.com"
+                      href="https://olakz-active-website-8625.vercel.app"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-[#FFD60A] hover:underline"
                     >
-                      https://www.olakzrides.com
+                      https://olakz-active-website-8625.vercel.app
                     </a>
                   </p>
                   <p>
                     <strong>Privacy Policy URL:</strong>{" "}
                     <a
-                      href="https://www.olakzrides.com/privacy-policy"
+                      href="https://olakz-active-website-8625.vercel.app/privacy-policy"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-[#FFD60A] hover:underline"
                     >
-                      https://www.olakzrides.com/privacy-policy
+                      https://olakz-active-website-8625.vercel.app/privacy-policy
                     </a>
                   </p>
                 </div>

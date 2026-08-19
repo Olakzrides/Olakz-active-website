@@ -3,7 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.olakz.com"),
+  metadataBase: new URL("https://olakz-active-website-8625.vercel.app"),
   title: "Olakz – Food Delivery, Marketplace Shopping, Ride-Hailing & More",
   description:
     "Olakz offers endless possibilities: food delivery, marketplace shopping, vendor sales, ride-hailing, and fleet management – all in one place.",
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     description:
       "Get everything you need in one place: food delivery, marketplace shopping, vendor sales, ride-hailing, and fleet management.",
     type: "website",
-    url: "https://www.olakz.com",
+    url: "https://olakz-active-website-8625.vercel.app",
     images: [
       {
         url: "/hero.jpg",
