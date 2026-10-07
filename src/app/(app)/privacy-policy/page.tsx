@@ -511,9 +511,30 @@ export default function PrivacyPolicy() {
                   <li>Incomplete driver applications retained for 1 year</li>
                   <li>Rejected driver applications retained for 7 years</li>
                 </ul>
+                
+                <h4 className="text-xl font-semibold text-gray-900 mt-6 mb-3">
+                  Account Deletion Options
+                </h4>
                 <p>
-                  Users may request account deletion through the Privacy menus in the Olakzrides
-                  app. After a deletion request, we generally delete data within 90 days for riders
+                  Users can request account deletion through the following methods:
+                </p>
+                
+                <div className="bg-blue-50 border-l-4 border-[#005AC5] p-4 my-4">
+                  <p className="font-semibold text-gray-900 mb-2">Option 1: In-App Deletion</p>
+                  <p className="text-gray-700">
+                    Open the Olakz Rides app → Go to <strong>Profile</strong> → Scroll down and tap <strong>"Delete Account"</strong> button at the bottom of the screen.
+                  </p>
+                </div>
+
+                <div className="bg-blue-50 border-l-4 border-[#005AC5] p-4 my-4">
+                  <p className="font-semibold text-gray-900 mb-2">Option 2: Email Request</p>
+                  <p className="text-gray-700">
+                    Send an account deletion request to <a href="mailto:contacts@olakzrides.com" className="text-[#005AC5] hover:underline font-semibold">contacts@OlakzRides.com</a> with the subject line "Account Deletion Request" and include your registered email address or phone number. We will process your request within 48 hours.
+                  </p>
+                </div>
+
+                <p className="mt-4">
+                  After a deletion request, we generally delete data within 90 days for riders
                   and order recipients, except where retention is necessary for safety, security,
                   fraud prevention, legal compliance, or unresolved claims.
                 </p>
