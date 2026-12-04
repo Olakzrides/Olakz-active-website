@@ -43,7 +43,7 @@ export default function AboutUs() {
             </p>
             <div className="flex gap-3 mt-6">
               <Link
-                href="https://apps.apple.com/us/app/olakz-rides/id6475198461?platform=iphone"
+                href="https://apps.apple.com/us/app/olakz-ride/id6757936662"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Download on the App Store"
@@ -52,7 +52,7 @@ export default function AboutUs() {
                 <Image src={appstore} alt="App Store" className="w-[140px] md:w-[161px]" />
               </Link>
               <Link
-                href="https://play.google.com/store/apps/details?id=com.olakzrides.app"
+                href="https://play.google.com/store/apps/details?id=com.olakzrides.rider"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Get it on Google Play"

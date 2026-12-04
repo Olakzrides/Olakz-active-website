@@ -98,8 +98,8 @@ export default function RootLayout({
         priceCurrency: "USD",
       },
       downloadUrl: [
-        "https://play.google.com/store/apps/details?id=com.olakzrides.app",
-        "https://apps.apple.com/us/app/olakz-rides/id6475198461?platform=iphone",
+        "https://play.google.com/store/apps/details?id=com.olakzrides.rider",
+        "https://apps.apple.com/us/app/olakz-ride/id6757936662",
       ],
     }),
   }}

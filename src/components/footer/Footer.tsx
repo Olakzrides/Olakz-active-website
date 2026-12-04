@@ -139,7 +139,7 @@ export function Footer(props: IFooterProps) {
               <h3 className="font-semibold">Install App</h3>
               <div className="mt-6 grid gap-4">
                 <Link
-                  href="https://play.google.com/store/apps/details?id=com.olakzrides.app"
+                  href="https://play.google.com/store/apps/details?id=com.olakzrides.rider"
                   target="_blank"
                   rel="noopener noreferrer"
                   role="button"
@@ -150,7 +150,7 @@ export function Footer(props: IFooterProps) {
                   <Image className="w-[150px]" alt="Get it on Google Play" src={playstore} />
                 </Link>
                 <Link
-                  href="https://apps.apple.com/us/app/olakz-rides/id6475198461?platform=iphone"
+                  href="https://apps.apple.com/us/app/olakz-ride/id6757936662"
                   target="_blank"
                   rel="noopener noreferrer"
                   role="button"
