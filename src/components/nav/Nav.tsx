@@ -64,9 +64,12 @@ export default function Nav() {
               );
             })}
           </div>
-          <Button onClick={handleScroll} className="my-auto hidden md:block">
-            Download app
-          </Button>
+          <div className="my-auto hidden md:flex items-center gap-3">
+            <Button asChild variant="outline" className="border-mainBlue text-mainBlue">
+              <Link href="/ride">Book a Ride</Link>
+            </Button>
+            <Button onClick={handleScroll}>Download app</Button>
+          </div>
           {/* Mobile nav */}
           <AnimatePresence>
             {menuOpen && (
@@ -91,7 +94,10 @@ export default function Nav() {
                     </motion.span>
                   );
                 })}
-                <Button onClick={handleScroll} className="w-full mt-2">
+                <Button asChild variant="outline" className="w-full mt-2 border-mainBlue text-mainBlue">
+                  <Link href="/ride" onClick={() => setMenuOpen(false)}>Book a Ride</Link>
+                </Button>
+                <Button onClick={handleScroll} className="w-full">
                   Download app
                 </Button>
               </motion.div>
