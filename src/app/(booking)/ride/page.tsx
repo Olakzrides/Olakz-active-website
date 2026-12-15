@@ -2,13 +2,14 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Banknote, CreditCard, Loader2, Wallet, Clock, ArrowRight, Car } from "lucide-react";
+import { Banknote, CreditCard, Loader2, Wallet, Clock, ArrowRight, Car, Landmark } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmailCodeSignIn, PHONE_RE, inputCls } from "@/components/booking/EmailCodeSignIn";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { PlaceInput } from "@/components/booking/PlaceInput";
 import { RideMap } from "@/components/booking/RideMap";
 import { RideHero } from "@/components/booking/RideHero";
+import { BankTransferPanel } from "@/components/booking/BankTransferPanel";
 import {
   Place,
   RideOption,
@@ -24,10 +25,14 @@ import {
   getRideHistory,
   isActiveStatus,
   RideSummary,
+  BankTransfer,
+  MIN_TRANSFER,
+  startBankTransfer,
 } from "@/lib/api/ride";
 import { naira, statusText } from "@/lib/format";
 
-type PayKey = "cash" | "wallet" | `card:${string}`;
+// "online" = pay by bank transfer into the wallet, then the ride is paid from the wallet
+type PayKey = "cash" | "wallet" | "online" | `card:${string}`;
 
 /** Earliest time a ride can be scheduled for (rounded up to 5 min), as a datetime-local value. */
 function toLocalInput(d: Date): string {
@@ -43,6 +48,23 @@ function minScheduleValue(): string {
 /** Latest time a ride can be scheduled for: 7 days ahead. */
 function maxScheduleValue(): string {
   return toLocalInput(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000 - 60 * 1000));
+}
+
+// A bank transfer we're waiting for survives a page refresh: saved in this browser
+const TRANSFER_KEY = "olakz.ride.pendingTransfer";
+type PendingTransfer = { t: BankTransfer; option: RideOption; scheduledAt?: string };
+type SavedTransfer = PendingTransfer & { userId: string; pickup: Place; dropoff: Place; note: string };
+
+function loadTransfer(userId: string): SavedTransfer | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(TRANSFER_KEY) ?? "null") as SavedTransfer | null;
+    if (!v || v.userId !== userId || !v.t?.id) return null;
+    // Keep it a little past expiry so the screen can say "expired" instead of vanishing
+    if (new Date(v.t.expiresAt).getTime() < Date.now() - 10 * 60 * 1000) return null;
+    return v;
+  } catch {
+    return null;
+  }
 }
 
 /** Customers who signed up with Google may have no phone yet; drivers need one. */
@@ -111,6 +133,36 @@ function BookRide() {
   const [booking, setBooking] = React.useState(false);
   const [bookError, setBookError] = React.useState<string | null>(null);
   const [activeRide, setActiveRide] = React.useState<RideSummary | null>(null);
+  // Pay online: the transfer we're waiting for, and the ride it pays for
+  const [transfer, setTransferState] = React.useState<PendingTransfer | null>(null);
+  // Paid, waiting for the booking to be ready (e.g. just after a refresh)
+  const [paidFor, setPaidFor] = React.useState<PendingTransfer | null>(null);
+  const setTransfer = (v: PendingTransfer | null) => {
+    setTransferState(v);
+    try {
+      if (v && userId && pickup && dropoff) {
+        localStorage.setItem(TRANSFER_KEY, JSON.stringify({ ...v, userId, pickup, dropoff, note } satisfies SavedTransfer));
+      } else if (!v) {
+        localStorage.removeItem(TRANSFER_KEY);
+      }
+    } catch { /* storage full or blocked: the screen still works until refresh */ }
+  };
+
+  // After a refresh: bring back the transfer screen and the trip it pays for
+  React.useEffect(() => {
+    if (authLoading || !userId || transfer) return;
+    const saved = loadTransfer(userId);
+    if (!saved) return;
+    setPickup(saved.pickup);
+    setDropoffPlace(saved.dropoff);
+    setNote(saved.note ?? "");
+    setOptionId(saved.option.id);
+    setPay("online");
+    payTouched.current = true;
+    setStage("book");
+    setTransferState({ t: saved.t, option: saved.option, scheduledAt: saved.scheduledAt });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, userId]);
 
   // Signed in: wallet, saved cards, and any ride already in progress
   React.useEffect(() => {
@@ -119,7 +171,9 @@ function BookRide() {
       setCards([]);
       setActiveRide(null);
       setCart(null);
-      setPay("cash");
+      // Screen only: the saved copy belongs to one account and is restored after sign-in
+      setTransferState(null);
+      setPay((p) => (p === "online" ? p : "cash"));
       return;
     }
     getWalletBalance().then(setWallet);
@@ -180,8 +234,9 @@ function BookRide() {
 
   const selected = options.find((o) => o.id === optionId) ?? null;
 
+  // Pay online books from the wallet once the transfer has landed, like an app wallet ride
   const paymentChoice = (): PaymentChoice =>
-    pay === "cash" ? { type: "cash" } : pay === "wallet" ? { type: "wallet" } : { type: "card", cardId: pay.slice(5) };
+    pay === "cash" ? { type: "cash" } : pay === "wallet" || pay === "online" ? { type: "wallet" } : { type: "card", cardId: pay.slice(5) };
 
   /** Checks the pickup time. Returns { ok, scheduledAt } or shows the problem. */
   const checkTime = (): { ok: boolean; scheduledAt?: string } => {
@@ -243,10 +298,70 @@ function BookRide() {
       return;
     }
     if (pay === "wallet" && wallet !== null && wallet < option.price) {
-      setBookError(`Your wallet has ${naira(wallet)}, which is less than this ride (${naira(option.price)}). Top up in the app or choose another payment.`);
+      setBookError(`Your wallet has ${naira(wallet)}, which is less than this ride (${naira(option.price)}). Choose "Pay online" to pay the rest by bank transfer.`);
       return;
     }
+    if (pay === "online") {
+      await payOnline(option, scheduledAt);
+      return;
+    }
+    await placeRide(option, scheduledAt, paymentChoice());
+  };
 
+  /** Pay online: transfer whatever the wallet is short of this fare, then book from the wallet. */
+  const payOnline = async (option: RideOption, scheduledAt?: string) => {
+    setBooking(true);
+    try {
+      const balance = await getWalletBalance();
+      if (balance === null) {
+        setBookError("Couldn't check your wallet. Please try again.");
+        return;
+      }
+      setWallet(balance);
+      const short = Math.ceil(option.price - balance);
+      if (short <= 0) {
+        // Enough in the wallet already
+        await placeRide(option, scheduledAt, { type: "wallet" });
+        return;
+      }
+      // The bank account needs at least ₦100; anything extra stays in the wallet
+      const t = await startBankTransfer(Math.max(short, MIN_TRANSFER));
+      setTransfer({ t, option, scheduledAt });
+    } catch (e: any) {
+      setBookError(e?.message ?? "Couldn't start the bank transfer. Please try again.");
+    } finally {
+      setBooking(false);
+    }
+  };
+
+  /** The transfer landed in the wallet: book the ride it was for (once the booking is ready). */
+  const onTransferPaid = () => {
+    if (transfer) setPaidFor(transfer);
+  };
+
+  React.useEffect(() => {
+    if (!paidFor || !cart || pricing || booking) return;
+    const { option, scheduledAt } = paidFor;
+    setPaidFor(null);
+    getWalletBalance().then(setWallet);
+    const current = options.find((o) => o.id === option.id) ?? option;
+    placeRide(current, scheduledAt, { type: "wallet" }).then((ok) => {
+      if (ok) {
+        try { localStorage.removeItem(TRANSFER_KEY); } catch { /* ignore */ }
+        return;
+      }
+      // Money is safe in the wallet; let them try again from there
+      setTransfer(null);
+      payTouched.current = true;
+      setPay("wallet");
+      setBookError((msg) => `${msg ?? "Couldn't book your ride."} Your payment is in your Olakz wallet; press Book to try again.`);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paidFor, cart, pricing, booking, options]);
+
+  /** Sends the booking. Returns true when the ride was created. */
+  const placeRide = async (option: RideOption, scheduledAt: string | undefined, payment: PaymentChoice): Promise<boolean> => {
+    if (!pickup || !dropoff || !cart) return false;
     setBooking(true);
     try {
       const result = await requestRide({
@@ -254,19 +369,21 @@ function BookRide() {
         pickup,
         dropoff,
         optionId: option.id,
-        payment: paymentChoice(),
+        payment,
         scheduledAt,
         note,
       });
       if (result.kind === "card_needs_otp") {
         // The website can't finish a bank OTP yet: release the pending booking
         if (result.rideId) await cancelRide(result.rideId, "Card needs OTP confirmation (web)").catch(() => undefined);
-        setBookError("Your bank needs an extra confirmation for this card, which the website can't do yet. Please pay with wallet or cash, or book in the app.");
-        return;
+        setBookError("Your bank needs an extra confirmation for this card, which the website can't do yet. Please choose \"Pay online\", cash, or book in the app.");
+        return false;
       }
       router.push(`/ride/${result.rideId}`);
+      return true;
     } catch (e: any) {
       setBookError(e?.message ?? "Couldn't book your ride. Please try again.");
+      return false;
     } finally {
       setBooking(false);
     }
@@ -274,6 +391,7 @@ function BookRide() {
 
   const payOptions: { key: PayKey; label: string; hint?: string; icon: React.ReactNode }[] = [
     { key: "cash", label: "Cash", hint: "Pay the driver at the end", icon: <Banknote className="h-4 w-4" /> },
+    { key: "online", label: "Pay online", hint: "Bank transfer", icon: <Landmark className="h-4 w-4" /> },
     // Wallet and saved cards belong to an account, so they show after sign-in
     ...(!userId ? [] : [{ key: "wallet" as PayKey, label: "Wallet", hint: wallet === null ? undefined : `Balance ${naira(wallet)}`, icon: <Wallet className="h-4 w-4" /> },
     ...cards.map((c) => ({
@@ -356,6 +474,7 @@ function BookRide() {
                       type="button"
                       role="radio"
                       aria-checked={on}
+                      disabled={!!transfer}
                       onClick={() => setOptionId(o.id)}
                       className={`flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition ${on ? "border-mainBlue bg-mainBlue/5" : "border-gray-200 hover:border-gray-300"}`}
                     >
@@ -418,6 +537,7 @@ function BookRide() {
                       type="button"
                       role="radio"
                       aria-checked={on}
+                      disabled={!!transfer}
                       onClick={() => { payTouched.current = true; setPay(p.key); }}
                       className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left text-sm ${on ? "border-mainBlue bg-mainBlue/5" : "border-gray-200"}`}
                     >
@@ -429,7 +549,11 @@ function BookRide() {
                 })}
               </div>
               <p className="mt-2 text-xs text-gray-500">
-                {userId ? "To add a new card, use the Olakz app." : "Wallet and saved cards show after you sign in."}
+                {pay === "online"
+                  ? "You'll get a one-time account to transfer to. Anything left over stays in your Olakz wallet. The final fare can change with waiting time or a different route; the difference is taken from or returned to your wallet."
+                  : pay === "wallet"
+                  ? "The final fare can change with waiting time or a different route; the difference is taken from or returned to your wallet."
+                  : userId ? "To add a new card, use the Olakz app." : "Wallet and saved cards show after you sign in."}
               </p>
             </div>
 
@@ -449,7 +573,20 @@ function BookRide() {
 
             {bookError && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{bookError}</p>}
 
-            {askSignIn && !userId ? (
+            {transfer ? (
+              <BankTransferPanel
+                key={transfer.t.id}
+                transfer={transfer.t}
+                rideLabel={`${transfer.option.title} (${naira(transfer.option.price, transfer.option.currency)})`}
+                onPaid={onTransferPaid}
+                onCancel={() => setTransfer(null)}
+                onRetry={() => {
+                  const { option, scheduledAt } = transfer;
+                  setTransfer(null);
+                  payOnline(option, scheduledAt);
+                }}
+              />
+            ) : askSignIn && !userId ? (
               <div className="rounded-xl border border-gray-200 p-4">
                 <EmailCodeSignIn
                   title="Sign in to book"

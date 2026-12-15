@@ -296,6 +296,49 @@ export async function getSavedCards(): Promise<SavedCard[]> {
   }
 }
 
+// ── Pay online: bank transfer into the wallet ────────────────────────────────
+// The backend makes a one-time bank account for the exact amount (valid 2 hours).
+// When the customer transfers, Flutterwave tells our server and the money lands
+// in their Olakz wallet; the ride is then booked from the wallet, as in the app.
+
+export const MIN_TRANSFER = 100; // backend minimum for a one-time account
+
+export interface BankTransfer {
+  id: string;
+  accountNumber: string;
+  bankName: string;
+  accountName: string;
+  amount: number;
+  expiresAt: string;
+  status: 'pending' | 'paid' | 'expired';
+}
+
+function toBankTransfer(v: any): BankTransfer {
+  return {
+    id: v.id,
+    accountNumber: v.account_number,
+    bankName: v.bank_name,
+    accountName: v.account_name,
+    amount: Number(v.amount),
+    expiresAt: v.expires_at,
+    status: v.payment_status ?? 'pending',
+  };
+}
+
+/** One-time account to receive exactly `amount` naira. */
+export async function startBankTransfer(amount: number): Promise<BankTransfer> {
+  const res = await api<{ data: { virtual_account: any } }>('POST', '/api/payment/wallet/virtual-account/dynamic', {
+    body: { amount },
+  });
+  return toBankTransfer(res.data.virtual_account);
+}
+
+/** Has this transfer arrived? */
+export async function getBankTransfer(id: string): Promise<BankTransfer> {
+  const res = await api<{ data: { virtual_account: any } }>('GET', `/api/payment/wallet/virtual-account/dynamic/${id}`);
+  return toBankTransfer(res.data.virtual_account);
+}
+
 /** Is this ride still going (show the live trip screen)? */
 export function isActiveStatus(status: RideStatus): boolean {
   return ['searching', 'driver_assigned', 'accepted', 'arrived', 'in_progress'].includes(status);
