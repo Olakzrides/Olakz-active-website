@@ -339,6 +339,29 @@ export async function getBankTransfer(id: string): Promise<BankTransfer> {
   return toBankTransfer(res.data.virtual_account);
 }
 
+// ── Pay online: card on Flutterwave's payment page, into the wallet ─────────
+// The card is typed on Flutterwave's page, never on ours. Flutterwave sends the
+// customer back to `returnUrl` (adding ?status=&tx_ref=&transaction_id=); the
+// backend then confirms with Flutterwave and credits the wallet once.
+
+/** Returns the Flutterwave page to send the customer to. */
+export async function startCardPayment(amount: number, returnUrl: string): Promise<{ txRef: string; link: string }> {
+  const res = await api<{ data: { tx_ref: string; link: string } }>('POST', '/api/payment/wallet/checkout', {
+    body: { amount, redirect_url: returnUrl },
+  });
+  return { txRef: res.data.tx_ref, link: res.data.link };
+}
+
+export type CardPaymentStatus = 'paid' | 'pending' | 'failed';
+
+/** Confirms the payment with Flutterwave (through our server) and credits the wallet if paid. */
+export async function verifyCardPayment(txRef: string): Promise<CardPaymentStatus> {
+  const res = await api<{ data: { payment_status: CardPaymentStatus } }>('POST', '/api/payment/wallet/checkout/verify', {
+    body: { tx_ref: txRef },
+  });
+  return res.data?.payment_status ?? 'pending';
+}
+
 /** Is this ride still going (show the live trip screen)? */
 export function isActiveStatus(status: RideStatus): boolean {
   return ['searching', 'driver_assigned', 'accepted', 'arrived', 'in_progress'].includes(status);

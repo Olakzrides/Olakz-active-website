@@ -28,10 +28,12 @@ import {
   BankTransfer,
   MIN_TRANSFER,
   startBankTransfer,
+  startCardPayment,
+  verifyCardPayment,
 } from "@/lib/api/ride";
 import { naira, statusText } from "@/lib/format";
 
-// "online" = pay by bank transfer into the wallet, then the ride is paid from the wallet
+// "online" = pay by card or bank transfer into the wallet, then the ride is paid from the wallet
 type PayKey = "cash" | "wallet" | "online" | `card:${string}`;
 
 /** Earliest time a ride can be scheduled for (rounded up to 5 min), as a datetime-local value. */
@@ -66,6 +68,22 @@ function loadTransfer(userId: string): SavedTransfer | null {
     return null;
   }
 }
+
+// A card payment on Flutterwave's page: saved before leaving so we can finish on return
+const CARD_KEY = "olakz.ride.pendingCardPayment";
+type SavedCardPay = { userId: string; txRef: string; option: RideOption; scheduledAt?: string; pickup: Place; dropoff: Place; note: string; at: number };
+
+function loadCardPay(userId: string): SavedCardPay | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(CARD_KEY) ?? "null") as SavedCardPay | null;
+    if (!v || v.userId !== userId || !v.txRef) return null;
+    if (Date.now() - v.at > 3 * 60 * 60 * 1000) return null; // older than 3 hours: forget it
+    return v;
+  } catch {
+    return null;
+  }
+}
+const clearCardPay = () => { try { localStorage.removeItem(CARD_KEY); } catch { /* ignore */ } };
 
 /** Customers who signed up with Google may have no phone yet; drivers need one. */
 function PhoneNeeded() {
@@ -129,6 +147,9 @@ function BookRide() {
   const [wallet, setWallet] = React.useState<number | null>(null);
   const [cards, setCards] = React.useState<SavedCard[]>([]);
   const [pay, setPay] = React.useState<PayKey>("cash");
+  const [onlineMethod, setOnlineMethod] = React.useState<"card" | "transfer">("card");
+  // Back from Flutterwave: confirming the card payment
+  const [cardCheck, setCardCheck] = React.useState(false);
 
   const [booking, setBooking] = React.useState(false);
   const [bookError, setBookError] = React.useState<string | null>(null);
@@ -136,7 +157,7 @@ function BookRide() {
   // Pay online: the transfer we're waiting for, and the ride it pays for
   const [transfer, setTransferState] = React.useState<PendingTransfer | null>(null);
   // Paid, waiting for the booking to be ready (e.g. just after a refresh)
-  const [paidFor, setPaidFor] = React.useState<PendingTransfer | null>(null);
+  const [paidFor, setPaidFor] = React.useState<{ option: RideOption; scheduledAt?: string } | null>(null);
   const setTransfer = (v: PendingTransfer | null) => {
     setTransferState(v);
     try {
@@ -161,6 +182,58 @@ function BookRide() {
     payTouched.current = true;
     setStage("book");
     setTransferState({ t: saved.t, option: saved.option, scheduledAt: saved.scheduledAt });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, userId]);
+
+  // Back from Flutterwave's card page: restore the trip, confirm the payment, then book
+  React.useEffect(() => {
+    if (authLoading || !userId) return;
+    const saved = loadCardPay(userId);
+    if (!saved) return;
+    const params = new URLSearchParams(window.location.search);
+    const urlRef = params.get("tx_ref");
+    if (urlRef && urlRef !== saved.txRef) return; // not the payment we saved
+    const cancelled = params.get("status") === "cancelled";
+    window.history.replaceState(null, "", "/ride"); // drop Flutterwave's query
+
+    setPickup(saved.pickup);
+    setDropoffPlace(saved.dropoff);
+    setNote(saved.note ?? "");
+    setOptionId(saved.option.id);
+    setPay("online");
+    setOnlineMethod("card");
+    payTouched.current = true;
+    setStage("book");
+    setCardCheck(true);
+
+    let stop = false;
+    (async () => {
+      // The webhook or Flutterwave can lag a few seconds behind the customer
+      for (let i = 0; i < 8 && !stop; i++) {
+        let status: "paid" | "pending" | "failed" = "pending";
+        try {
+          status = await verifyCardPayment(saved.txRef);
+        } catch { /* network blip: try again */ }
+        if (stop) return;
+        if (status === "paid") {
+          setCardCheck(false);
+          setPaidFor({ option: saved.option, scheduledAt: saved.scheduledAt });
+          return;
+        }
+        if (status === "failed" || (cancelled && i >= 1)) {
+          clearCardPay();
+          setCardCheck(false);
+          setBookError(cancelled ? "You cancelled the card payment. Nothing was charged." : "The card payment didn't go through. Please try again or choose another way to pay.");
+          return;
+        }
+        await new Promise((r) => setTimeout(r, 3000));
+      }
+      if (stop) return;
+      clearCardPay();
+      setCardCheck(false);
+      setBookError("We couldn't confirm your card payment yet. If you were charged, the money will reach your Olakz wallet shortly; then choose Wallet and press Book.");
+    })();
+    return () => { stop = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, userId]);
 
@@ -298,7 +371,7 @@ function BookRide() {
       return;
     }
     if (pay === "wallet" && wallet !== null && wallet < option.price) {
-      setBookError(`Your wallet has ${naira(wallet)}, which is less than this ride (${naira(option.price)}). Choose "Pay online" to pay the rest by bank transfer.`);
+      setBookError(`Your wallet has ${naira(wallet)}, which is less than this ride (${naira(option.price)}). Choose "Pay online" to pay the rest by card or bank transfer.`);
       return;
     }
     if (pay === "online") {
@@ -308,8 +381,8 @@ function BookRide() {
     await placeRide(option, scheduledAt, paymentChoice());
   };
 
-  /** Pay online: transfer whatever the wallet is short of this fare, then book from the wallet. */
-  const payOnline = async (option: RideOption, scheduledAt?: string) => {
+  /** Pay online: pay whatever the wallet is short of this fare (card or transfer), then book from the wallet. */
+  const payOnline = async (option: RideOption, scheduledAt?: string, method: "card" | "transfer" = onlineMethod) => {
     setBooking(true);
     try {
       const balance = await getWalletBalance();
@@ -324,11 +397,22 @@ function BookRide() {
         await placeRide(option, scheduledAt, { type: "wallet" });
         return;
       }
-      // The bank account needs at least ₦100; anything extra stays in the wallet
-      const t = await startBankTransfer(Math.max(short, MIN_TRANSFER));
+      // At least ₦100 (Flutterwave minimum); anything extra stays in the wallet
+      const amount = Math.max(short, MIN_TRANSFER);
+      if (method === "card") {
+        if (!pickup || !dropoff || !userId) return;
+        const { txRef, link } = await startCardPayment(amount, `${window.location.origin}/ride`);
+        // Remember the trip, so we can book it when Flutterwave sends them back
+        localStorage.setItem(CARD_KEY, JSON.stringify({
+          userId, txRef, option, scheduledAt, pickup, dropoff, note, at: Date.now(),
+        } satisfies SavedCardPay));
+        window.location.assign(link);
+        return;
+      }
+      const t = await startBankTransfer(amount);
       setTransfer({ t, option, scheduledAt });
     } catch (e: any) {
-      setBookError(e?.message ?? "Couldn't start the bank transfer. Please try again.");
+      setBookError(e?.message ?? "Couldn't start the payment. Please try again.");
     } finally {
       setBooking(false);
     }
@@ -348,8 +432,10 @@ function BookRide() {
     placeRide(current, scheduledAt, { type: "wallet" }).then((ok) => {
       if (ok) {
         try { localStorage.removeItem(TRANSFER_KEY); } catch { /* ignore */ }
+        clearCardPay();
         return;
       }
+      clearCardPay();
       // Money is safe in the wallet; let them try again from there
       setTransfer(null);
       payTouched.current = true;
@@ -391,7 +477,7 @@ function BookRide() {
 
   const payOptions: { key: PayKey; label: string; hint?: string; icon: React.ReactNode }[] = [
     { key: "cash", label: "Cash", hint: "Pay the driver at the end", icon: <Banknote className="h-4 w-4" /> },
-    { key: "online", label: "Pay online", hint: "Bank transfer", icon: <Landmark className="h-4 w-4" /> },
+    { key: "online", label: "Pay online", hint: "Card or bank transfer", icon: <CreditCard className="h-4 w-4" /> },
     // Wallet and saved cards belong to an account, so they show after sign-in
     ...(!userId ? [] : [{ key: "wallet" as PayKey, label: "Wallet", hint: wallet === null ? undefined : `Balance ${naira(wallet)}`, icon: <Wallet className="h-4 w-4" /> },
     ...cards.map((c) => ({
@@ -537,7 +623,7 @@ function BookRide() {
                       type="button"
                       role="radio"
                       aria-checked={on}
-                      disabled={!!transfer}
+                      disabled={!!transfer || cardCheck}
                       onClick={() => { payTouched.current = true; setPay(p.key); }}
                       className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left text-sm ${on ? "border-mainBlue bg-mainBlue/5" : "border-gray-200"}`}
                     >
@@ -548,9 +634,28 @@ function BookRide() {
                   );
                 })}
               </div>
+              {pay === "online" && (
+                <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Pay online with">
+                  {([["card", "Card", <CreditCard key="c" className="h-4 w-4" />], ["transfer", "Bank transfer", <Landmark key="t" className="h-4 w-4" />]] as const).map(([m, label, icon]) => (
+                    <button
+                      key={m}
+                      type="button"
+                      role="radio"
+                      aria-checked={onlineMethod === m}
+                      disabled={!!transfer || cardCheck}
+                      onClick={() => setOnlineMethod(m)}
+                      className={`flex h-10 items-center justify-center gap-2 rounded-lg border text-sm font-semibold ${onlineMethod === m ? "border-mainBlue bg-mainBlue/5 text-mainBlue" : "border-gray-200"}`}
+                    >
+                      {icon} {label}
+                    </button>
+                  ))}
+                </div>
+              )}
               <p className="mt-2 text-xs text-gray-500">
                 {pay === "online"
-                  ? "You'll get a one-time account to transfer to. Anything left over stays in your Olakz wallet. The final fare can change with waiting time or a different route; the difference is taken from or returned to your wallet."
+                  ? `${onlineMethod === "card"
+                      ? "You'll pay on Flutterwave's secure page, then come back here and your ride books."
+                      : "You'll get a one-time account to transfer to."} We only charge what your wallet is short of the fare; anything left over stays in your Olakz wallet. The final fare can change with waiting time or a different route; the difference is taken from or returned to your wallet.`
                   : pay === "wallet"
                   ? "The final fare can change with waiting time or a different route; the difference is taken from or returned to your wallet."
                   : userId ? "To add a new card, use the Olakz app." : "Wallet and saved cards show after you sign in."}
@@ -573,7 +678,11 @@ function BookRide() {
 
             {bookError && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{bookError}</p>}
 
-            {transfer ? (
+            {cardCheck ? (
+              <div className="flex items-center gap-2 rounded-xl border border-mainBlue/30 bg-mainBlue/5 p-4 text-sm" aria-live="polite">
+                <Loader2 className="h-4 w-4 animate-spin text-mainBlue" /> Confirming your card payment…
+              </div>
+            ) : transfer ? (
               <BankTransferPanel
                 key={transfer.t.id}
                 transfer={transfer.t}
@@ -583,7 +692,7 @@ function BookRide() {
                 onRetry={() => {
                   const { option, scheduledAt } = transfer;
                   setTransfer(null);
-                  payOnline(option, scheduledAt);
+                  payOnline(option, scheduledAt, "transfer");
                 }}
               />
             ) : askSignIn && !userId ? (
