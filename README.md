@@ -1,8 +1,8 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+This is  [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Ride booking on the website
 
-Anyone can price a trip; riders sign in only when they press Book. Then they can follow the ride live and see past rides:
+Anybobay can price a trip; riders sign in only when they press Book. Then they can follow the ride live and see past rides:
 
 | Page | What it does |
 |---|---|
